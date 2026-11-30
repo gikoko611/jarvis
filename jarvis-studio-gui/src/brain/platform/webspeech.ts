@@ -15,6 +15,7 @@ import type { TextToSpeech } from "./index";
 import { inTauri } from "../tools/httpClient";
 import { stripMarkdownForSpeech } from "../formatting";
 import { loadTtsProfile } from "../ttsProfile";
+import { speakWithElevenLabs, stopElevenLabsAudio } from "../cloudTts";
 
 function synth(): SpeechSynthesis | null {
   return typeof window !== "undefined" && "speechSynthesis" in window
@@ -96,6 +97,12 @@ export const webSpeechTTS: TextToSpeech = {
     const clean = stripMarkdownForSpeech(text);
     if (!clean) return;
 
+    const profile = loadTtsProfile();
+    if (profile.provider === "elevenlabs") {
+      await speakWithElevenLabs(clean, profile);
+      return;
+    }
+
     // On-device: speak through native Android TextToSpeech (the WebView has no
     // speechSynthesis). Hold "speaking" for an estimated duration, interruptible.
     if (inTauri()) {
@@ -164,6 +171,7 @@ export const webSpeechTTS: TextToSpeech = {
   },
 
   stop(): Promise<void> {
+    stopElevenLabsAudio();
     if (inTauri()) invoke("plugin:phone|stop_speaking").catch(() => {});
     if (stopCurrent) stopCurrent(); // cut the native "speaking" wait short
     try {
