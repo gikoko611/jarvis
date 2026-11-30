@@ -620,8 +620,8 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
             val locale = if (ttsLanguage == "system") Locale.getDefault() else Locale.forLanguageTag(ttsLanguage)
             val selectedLocale = if (locale.language.isNullOrBlank()) Locale.getDefault() else locale
             engine.language = selectedLocale
-            engine.setSpeechRate(rate.coerceIn(0.5f, 1.5f))
-            engine.setPitch(pitch.coerceIn(0.5f, 1.5f)
+            engine.setSpeechRate(ttsRate)
+            engine.setPitch(ttsPitch)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 val voices = engine.voices ?: return
                 val matchingLanguage = voices.filter { v -> v.locale?.language == selectedLocale.language }
