@@ -48,3 +48,39 @@ test("model catalog is proxied without exposing the ElevenLabs key", async () =>
   });
 });
 
+
+test("TTS uses the server-configured voice and returns audio bytes", async () => {
+  await withServer(async (base) => {
+    const response = await fetch(`${base}/v1/elevenlabs/text-to-speech`, {
+      method: "POST", headers: { ...auth, "content-type": "application/json" },
+      body: JSON.stringify({ text: "မင်္ဂလာပါ", modelId: "eleven_multilingual_v2" }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "audio/mpeg");
+    assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [1, 2, 3, 4]);
+  }, async (url, options) => {
+    if (url.endsWith("/v1/models")) return new Response(JSON.stringify([{ model_id: "eleven_multilingual_v2", can_do_text_to_speech: true }]));
+    if (url.includes("/v1/text-to-speech/voice-123")) {
+      assert.equal(options.headers["xi-api-key"], "test-elevenlabs-key");
+      const body = JSON.parse(options.body);
+      assert.equal(body.text, "မင်္ဂလာပါ");
+      assert.equal(body.model_id, "eleven_multilingual_v2");
+      return new Response(new Uint8Array([1, 2, 3, 4]), { headers: { "content-type": "audio/mpeg" } });
+    }
+    throw new Error("unexpected upstream URL");
+  });
+});
+
+test("TTS rejects unsupported model IDs", async () => {
+  await withServer(async (base) => {
+    const response = await fetch(`${base}/v1/elevenlabs/text-to-speech`, {
+      method: "POST", headers: { ...auth, "content-type": "application/json" },
+      body: JSON.stringify({ text: "Hello", modelId: "made-up-model" }),
+    });
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).error, "unsupported_model");
+  }, async (url) => {
+    assert.ok(url.endsWith("/v1/models"));
+    return new Response(JSON.stringify([{ model_id: "eleven_multilingual_v2", can_do_text_to_speech: true }]));
+  });
+});
