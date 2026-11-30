@@ -7,6 +7,7 @@ describe("free-edition TTS options", () => {
       "piper",
       "edge-tts",
       "pyttsx3",
+      "elevenlabs",
       "off",
     ]);
   });
@@ -15,11 +16,11 @@ describe("free-edition TTS options", () => {
     expect(normalizeTts("piper")).toBe("piper");
     expect(normalizeTts("edge-tts")).toBe("edge-tts");
     expect(normalizeTts("pyttsx3")).toBe("pyttsx3");
+    expect(normalizeTts("elevenlabs")).toBe("elevenlabs");
     expect(normalizeTts("off")).toBe("off");
   });
 
   it("moves legacy paid cloud choices to Piper", () => {
-    expect(normalizeTts("elevenlabs")).toBe("piper");
     expect(normalizeTts("chirp")).toBe("piper");
   });
 
