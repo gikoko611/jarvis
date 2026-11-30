@@ -1,6 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
-
-const SECRET_NAME = "jarvis_cloud_proxy_token";
 let activeAudio: HTMLAudioElement | null = null;
 let activeObjectUrl: string | null = null;
 let stopActivePlayback: (() => void) | null = null;
@@ -13,41 +10,32 @@ function apiRoot(value: string): string {
   return url.toString().replace(/\/+$/, "");
 }
 
-export async function loadCloudProxyToken(): Promise<string> {
-  const result = await invoke<{ ok?: boolean; present?: boolean; value?: string }>(
-    "plugin:phone|config_secret_get",
-    { name: SECRET_NAME },
-  );
-  return result.ok && result.present ? result.value || "" : "";
-}
-
-export async function saveCloudProxyToken(value: string): Promise<void> {
-  const token = value.trim();
-  if (!token) throw new Error("Enter the Cloud Proxy Access Token.");
-  const result = await invoke<{ ok?: boolean; summary?: string }>(
-    "plugin:phone|config_secret_set",
-    { name: SECRET_NAME, value: token },
-  );
-  if (!result.ok) throw new Error(result.summary || "Could not store the proxy token securely.");
-}
-
-async function authorizedJson<T>(baseUrl: string, token: string, path: string): Promise<T> {
+async function publicJson<T>(baseUrl: string, path: string): Promise<T> {
   const response = await fetch(`${apiRoot(baseUrl)}${path}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    headers: { Accept: "application/json" },
     cache: "no-store",
   });
   if (!response.ok) throw new Error(`Cloud service returned HTTP ${response.status}.`);
   return response.json() as Promise<T>;
 }
 
-export async function loadElevenLabsCatalog(baseUrl: string, token: string): Promise<{ models: CloudModel[]; voiceConfigured: boolean }> {
+export async function loadElevenLabsCatalog(baseUrl: string): Promise<{
+  models: CloudModel[];
+  voiceConfigured: boolean;
+  voiceName: string;
+  voiceSelection: string;
+}> {
   const [config, modelData] = await Promise.all([
-    authorizedJson<{ elevenLabs?: { voiceConfigured?: boolean } }>(baseUrl, token, "/v1/config"),
-    authorizedJson<{ models?: CloudModel[] }>(baseUrl, token, "/v1/elevenlabs/models"),
+    publicJson<{
+      elevenLabs?: { voiceConfigured?: boolean; voiceName?: string; voiceSelection?: string };
+    }>(baseUrl, "/v1/config"),
+    publicJson<{ models?: CloudModel[] }>(baseUrl, "/v1/elevenlabs/models"),
   ]);
   return {
     models: modelData.models || [],
     voiceConfigured: Boolean(config.elevenLabs?.voiceConfigured),
+    voiceName: config.elevenLabs?.voiceName || "",
+    voiceSelection: config.elevenLabs?.voiceSelection || "",
   };
 }
 
@@ -55,8 +43,6 @@ export async function speakWithElevenLabs(
   text: string,
   profile: { cloudBaseUrl: string; cloudModelId: string },
 ): Promise<void> {
-  const token = await loadCloudProxyToken();
-  if (!token) throw new Error("Set the G.I JARVIS Cloud Proxy Access Token in Voice Settings.");
   if (!profile.cloudBaseUrl || !profile.cloudModelId) {
     throw new Error("Choose a Cloud URL and ElevenLabs model in Voice Settings.");
   }
@@ -64,7 +50,7 @@ export async function speakWithElevenLabs(
     `${apiRoot(profile.cloudBaseUrl)}/v1/elevenlabs/text-to-speech`,
     {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "audio/mpeg" },
+      headers: { "Content-Type": "application/json", Accept: "audio/mpeg" },
       body: JSON.stringify({ text, modelId: profile.cloudModelId }),
     },
   );
