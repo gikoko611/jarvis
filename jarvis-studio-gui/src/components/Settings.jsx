@@ -22,6 +22,7 @@ import {
 import Icon from "./Icon";
 import EcosystemHealth from "./EcosystemHealth";
 import UpdateSettings from "./UpdateSettings";
+import ElevenLabsSettings from "./ElevenLabsSettings";
 import StateMessage from "./StateMessage";
 import GestureControls from "./GestureControls";
 import { ActionRow, Field, Group, More, Toggle, WIDE_QUERY, Warn } from "./Sheet";
@@ -501,7 +502,7 @@ export default function Settings({
     setSaving(true);
     setSaveError("");
     try {
-      saveTtsProfile(ttsProfile);
+      saveTtsProfile({ ...ttsProfile, provider: tts });
       if ((await onSave(buildCfg())) === false) {
         setSaveError("Some settings could not be saved. Check the warning and try again.");
         return;
@@ -984,7 +985,20 @@ export default function Settings({
             )}
           </Field>
         )}
+        {IS_MOBILE && (
+          <Field label="Voice provider">
+            <select className="sp-input" value={tts} onChange={(event) => setTts(event.target.value)}>
+              {TTS_OPTS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </Field>
+        )}
         <Group title="Advanced TTS">
+          {tts === "elevenlabs" && IS_MOBILE && (
+            <ElevenLabsSettings profile={ttsProfile} onChange={updateTtsProfile} />
+          )}
+          {tts === "elevenlabs" && !IS_MOBILE && (
+            <div className="sp-desc">ElevenLabs cloud voice configuration is currently available in the Android app.</div>
+          )}
           <Field label="Speech language">
             <select className="sp-input" value={ttsProfile.language} onChange={(e) => updateTtsProfile({ language: e.target.value })}>
               {TTS_LANGUAGES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
@@ -999,8 +1013,8 @@ export default function Settings({
           <Field label="Voice name (optional)">
             <input className="sp-input" value={ttsProfile.voiceName} onChange={(e) => updateTtsProfile({ voiceName: e.target.value })} placeholder="Exact installed Android voice name" maxLength={160} />
           </Field>
-          <div className="sp-desc">Uses the Android system TTS engine at no JARVIS subscription cost. Burmese voice output depends on whether your installed TTS engine has a Burmese voice.</div>
-          <button type="button" className="sp-btn" onClick={() => { saveTtsProfile(ttsProfile); void webSpeechTTS.speak(ttsProfile.language === "my-MM" ? "မင်္ဂလာပါ။ ဂျားဗစ် အသံစမ်းသပ်မှု ဖြစ်ပါတယ်။" : "Hello. This is the G.I JARVIS voice preview."); }}>Preview voice</button>
+          <div className="sp-desc">{tts === "elevenlabs" ? "Uses your configured G.I JARVIS cloud proxy and ElevenLabs account. Burmese voice availability depends on the selected voice and model." : "Uses the Android system TTS engine. Burmese voice output depends on whether your installed TTS engine has a Burmese voice."}</div>
+          <button type="button" className="sp-btn" onClick={() => { saveTtsProfile({ ...ttsProfile, provider: tts }); void webSpeechTTS.speak(ttsProfile.language === "my-MM" ? "မင်္ဂလာပါ။ ဂျားဗစ် အသံစမ်းသပ်မှု ဖြစ်ပါတယ်။" : "Hello. This is the G.I JARVIS voice preview."); }}>Preview voice</button>
         </Group>
         <div className="sp-field sp-row">
           <span className="sp-label">Wake phrase</span>
