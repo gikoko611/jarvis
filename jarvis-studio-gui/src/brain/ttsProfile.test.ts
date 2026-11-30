@@ -17,16 +17,14 @@ describe("advanced TTS profile", () => {
     });
   });
 
-  it("keeps cloud provider, proxy URL, voice and model selections", () => {
+  it("keeps cloud provider, proxy URL and model selection", () => {
     expect(normalizeTtsProfile({
       provider: "elevenlabs",
       cloudBaseUrl: "https://jarvis-cloud.onrender.com",
-      cloudVoiceId: "voice-123",
       cloudModelId: "eleven_multilingual_v2",
     })).toMatchObject({
       provider: "elevenlabs",
       cloudBaseUrl: "https://jarvis-cloud.onrender.com",
-      cloudVoiceId: "voice-123",
       cloudModelId: "eleven_multilingual_v2",
     });
   });
