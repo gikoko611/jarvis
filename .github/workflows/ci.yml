@@ -41,6 +41,10 @@ jobs:
       - name: Test
         run: npm run test
 
+      - name: Test ElevenLabs cloud proxy
+        working-directory: .
+        run: node --test services/elevenlabs-proxy/index.test.mjs
+
       - name: Build
         run: npm run build
 
