@@ -35,6 +35,8 @@ This branch is the Redmi 9A-focused V2 workstream. It preserves `main` and recor
 - Use a capability allowlist, per-action timeout, structured result, audit log, cancellation, and user confirmation for high-risk operations.
 - Never execute model-produced shell strings directly. Map approved tool IDs to known scripts.
 
+Implementation note: the original phone plugin already exposes app launch, Accessibility-driven phone tasks, notification access, user-granted folder access, and a fixed set of direct device actions. These are additive capabilities to preserve, not replacements. Android 10/API 29 cannot use the current screenshot command, which is gated to API 30+. The detailed source-level capability inventory, limitations, consent rules, and Redmi 9A acceptance checklist are in [`ANDROID-APP-INTEGRATION.md`](./ANDROID-APP-INTEGRATION.md).
+
 ### V2.4 — Burmese localization and voice
 - Add a language selector and Burmese/English UI resources.
 - Translate tool names, permission explanations, confirmation prompts, errors, and onboarding—not only the home screen.
