@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeTts, TTS_OPTIONS } from "./ttsOptions";
+import { normalizeTts, TTS_OPTIONS, MOBILE_TTS_OPTIONS } from "./ttsOptions";
 
 describe("free-edition TTS options", () => {
   it("offers only free or no-cost local/online choices", () => {
@@ -10,6 +10,11 @@ describe("free-edition TTS options", () => {
       "elevenlabs",
       "off",
     ]);
+  });
+
+  it("offers Android system voice and optional cloud TTS on mobile", () => {
+    expect(MOBILE_TTS_OPTIONS.map((option) => option.value)).toEqual(["native", "elevenlabs", "off"]);
+    expect(normalizeTts("native")).toBe("native");
   });
 
   it("keeps supported saved choices", () => {
