@@ -98,6 +98,7 @@ export const webSpeechTTS: TextToSpeech = {
     if (!clean) return;
 
     const profile = loadTtsProfile();
+    if (profile.provider === "off") return;
     if (profile.provider === "elevenlabs") {
       await speakWithElevenLabs(clean, profile);
       return;
