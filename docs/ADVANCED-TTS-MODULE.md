@@ -1,0 +1,30 @@
+# Advanced TTS Module
+
+G.I JARVIS keeps speech output as an isolated module. The module builds on the existing Android `TextToSpeech` integration; it does not replace the phone's native speech engine or remove the existing wake-word/STT pipeline.
+
+## Free-first architecture
+
+- Android: native system TextToSpeech; no JARVIS subscription or paid cloud TTS requirement.
+- Desktop/browser: existing Web Speech synthesis path.
+- The existing free-edition engine selector remains available. This profile controls the native/browser speech voice rather than silently switching to a paid provider.
+
+## Profile controls
+
+- Language/locale: English UK, English US, Burmese Myanmar, Hindi, Thai, or system default.
+- Speech rate and pitch: each clamped to 0.5–1.5.
+- Optional exact installed voice name. When it is unavailable, the Android engine falls back to its normal language voice selection.
+- Preview uses the unsaved profile immediately; Save stores it in local WebView storage.
+
+## Compatibility notes
+
+- Burmese speech is conditional on the Android TTS engine and Burmese voice data being installed. Selecting `my-MM` does not download or synthesize a missing Burmese voice.
+- On Android, actual voice availability is determined by the installed system TTS engine (for example, Google Speech Services). The app does not claim every device has every locale.
+- Rate/pitch are applied at utterance time. Existing native speaking completion polling and Stop behavior remain in place.
+- Profile data is local to the app WebView and contains no API key or personal data.
+
+## Validation still required
+
+- Run frontend typecheck and Vitest.
+- Compile the Android Kotlin plugin and Rust Tauri plugin.
+- Build the experimental ARMv7 APK and inspect its ABI.
+- Install and test on the Redmi 9A, including Burmese voice availability, Preview, long speech, and Stop.
