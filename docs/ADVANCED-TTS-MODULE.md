@@ -13,7 +13,7 @@ G.I JARVIS keeps speech output as an isolated module. The module builds on the e
 - Language/locale: English UK, English US, Burmese Myanmar, Hindi, Thai, or system default.
 - Speech rate and pitch: each clamped to 0.5–1.5.
 - Optional exact installed voice name. When it is unavailable, the Android engine falls back to its normal language voice selection.
-- Preview uses the unsaved profile immediately; Save stores it in local WebView storage.
+- Preview applies the current profile immediately and stores it in local WebView storage; Save also persists the profile.
 
 ## Compatibility notes
 
