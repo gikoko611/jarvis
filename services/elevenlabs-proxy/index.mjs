@@ -162,7 +162,7 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch } = 
         return;
       }
 
-      const ttsMatch = req.method === "POST" && url.pathname.match(/^\/v1\/elevenlabs\/text-to-speech\/([A-Za-z0-9_-]{1,128})$/);
+      const ttsMatch = req.method === "POST" && url.pathname === "/v1/elevenlabs/text-to-speech";
       if (ttsMatch) {
         const body = await readBody(req);
         if (!body || typeof body !== "object" || Array.isArray(body)) {
