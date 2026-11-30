@@ -156,6 +156,10 @@ internal class CloseAppArgs {
 @InvokeArg
 internal class SpeakArgs {
     var text: String = ""
+    var language: String = "en-GB"
+    var rate: Float = 0.92f
+    var pitch: Float = 0.86f
+    var voiceName: String = ""
 }
 
 @InvokeArg
@@ -549,6 +553,10 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var pendingSpeak: String? = null
+    private var ttsLanguage: String = "en-GB"
+    private var ttsRate: Float = 0.92f
+    private var ttsPitch: Float = 0.86f
+    private var ttsVoiceName: String = ""
 
     // True while an utterance is actually sounding. The engine has no
     // language-agnostic "duration" API, so JS previously held its "speaking" HUD
@@ -602,20 +610,24 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     /** Calmer, lower-pitched British male voice — closer to desktop JARVIS. */
-    private fun configureTtsVoice() {
+    private fun configureTtsVoice(language: String? = null, rate: Float? = null, pitch: Float? = null, voiceName: String? = null) {
+        if (language != null) ttsLanguage = language
+        if (rate != null) ttsRate = rate.coerceIn(0.5f, 1.5f)
+        if (pitch != null) ttsPitch = pitch.coerceIn(0.5f, 1.5f)
+        if (voiceName != null) ttsVoiceName = voiceName.take(160)
         val engine = tts ?: return
         try {
-            engine.language = Locale.UK
-            engine.setSpeechRate(0.92f)
-            engine.setPitch(0.86f)
+            val locale = if (ttsLanguage == "system") Locale.getDefault() else Locale.forLanguageTag(ttsLanguage)
+            val selectedLocale = if (locale.language.isNullOrBlank()) Locale.getDefault() else locale
+            engine.language = selectedLocale
+            engine.setSpeechRate(ttsRate)
+            engine.setPitch(ttsPitch)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 val voices = engine.voices ?: return
-                val en = voices.filter { v ->
-                    val lang = v.locale?.language ?: ""
-                    lang == "en" || lang.startsWith("en")
-                }
-                val pool = if (en.isNotEmpty()) en else voices.toList()
-                val picked = pool.firstOrNull { v ->
+                val matchingLanguage = voices.filter { v -> v.locale?.language == selectedLocale.language }
+                val pool = if (matchingLanguage.isNotEmpty()) matchingLanguage else voices.toList()
+                val explicitlySelected = pool.firstOrNull { it.name == ttsVoiceName }
+                val picked = explicitlySelected ?: pool.firstOrNull { v ->
                     val n = v.name.lowercase()
                     (n.contains("male") || n.contains("daniel") || n.contains("david") || n.contains("ryan"))
                         && !n.contains("female")
@@ -639,6 +651,7 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun speak(invoke: Invoke) {
         val args = invoke.parseArgs(SpeakArgs::class.java)
+        configureTtsVoice(args.language, args.rate, args.pitch, args.voiceName)
         val text = args.text.trim()
         if (text.isEmpty()) {
             invoke.resolve(result(true, "nothing to say"))

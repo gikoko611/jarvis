@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, feature/gikoko-jarvis-v2-redgold-armv7]
   pull_request:
     branches: [main, dev]
 
@@ -24,6 +24,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Validate the Termux allowlist script
+        run: bash -n ../integrations/termux/gijarvis-allowlist.sh
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -37,6 +40,10 @@ jobs:
 
       - name: Test
         run: npm run test
+
+      - name: Test ElevenLabs cloud proxy
+        working-directory: .
+        run: node --test services/elevenlabs-proxy/index.test.mjs
 
       - name: Build
         run: npm run build
@@ -54,6 +61,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android platform and ARMv7 NDK packages
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-linux-android

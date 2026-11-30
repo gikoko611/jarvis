@@ -678,6 +678,14 @@ pub struct SystemSettingsRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SpeakRequest {
     pub text: String,
+    #[serde(default)]
+    pub language: String,
+    #[serde(default)]
+    pub rate: f32,
+    #[serde(default)]
+    pub pitch: f32,
+    #[serde(default, rename = "voiceName")]
+    pub voice_name: String,
 }
 
 /// Live HUD telemetry from the native Android layer.

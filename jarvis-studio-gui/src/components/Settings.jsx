@@ -9,6 +9,9 @@ import {
 import { modelClassFor } from "../brain/modelPolicy";
 import * as quota from "../brain/quota";
 import { normalizeWakeSensitivity } from "../brain/platform/wakeword";
+import { normalizeTts, TTS_OPTIONS as TTS_OPTS, MOBILE_TTS_OPTIONS } from "../brain/ttsOptions";
+import { loadTtsProfile, saveTtsProfile, TTS_LANGUAGES } from "../brain/ttsProfile";
+import { webSpeechTTS } from "../brain/platform/webspeech";
 import {
   loadSkills,
   parseSkillFile,
@@ -19,6 +22,7 @@ import {
 import Icon from "./Icon";
 import EcosystemHealth from "./EcosystemHealth";
 import UpdateSettings from "./UpdateSettings";
+import ElevenLabsSettings from "./ElevenLabsSettings";
 import StateMessage from "./StateMessage";
 import GestureControls from "./GestureControls";
 import { ActionRow, Field, Group, More, Toggle, WIDE_QUERY, Warn } from "./Sheet";
@@ -34,15 +38,6 @@ const FALLBACK_GROUPS = [
 
 const MOBILE_FALLBACK_GROUPS = [
   { label: "Auto", opts: [{ value: "auto", label: "Auto — pick the best free-tier model" }] },
-];
-
-const TTS_OPTS = [
-  { value: "piper", label: "Piper — offline neural voice, free", short: "Piper" },
-  { value: "elevenlabs", label: "ElevenLabs — premium cloud, needs a key", short: "ElevenLabs" },
-  { value: "chirp", label: "Google Chirp 3 HD — on your GCP credits", short: "Chirp 3 HD" },
-  { value: "edge-tts", label: "Edge TTS — online", short: "Edge TTS" },
-  { value: "pyttsx3", label: "pyttsx3 — offline, robotic", short: "pyttsx3" },
-  { value: "off", label: "Off", short: "Off" },
 ];
 
 const PROVIDER_NAME = {
@@ -374,7 +369,11 @@ export default function Settings({
       setLocInput("");
     }
   };
-  const [tts, setTts] = useState(sysInfo.tts ?? "piper");
+  const [tts, setTts] = useState(() => IS_MOBILE
+    ? (sysInfo.tts === "elevenlabs" ? "elevenlabs" : sysInfo.tts === "off" ? "off" : "native")
+    : normalizeTts(sysInfo.tts));
+  const [ttsProfile, setTtsProfile] = useState(() => loadTtsProfile());
+  const updateTtsProfile = (patch) => setTtsProfile((current) => ({ ...current, ...patch }));
   const [dirs, setDirs] = useState(sysInfo.allowed_dirs ?? []);
   const [newDir, setNewDir] = useState("");
   const [storageDir, setStorageDir] = useState(sysInfo.storage_dir ?? "");
@@ -385,7 +384,6 @@ export default function Settings({
   const [mistralKey, setMistralKey] = useState("");
   const [nvidiaKey, setNvidiaKey] = useState("");
   const [tavilyKey, setTavilyKey] = useState("");
-  const [elevenKey, setElevenKey] = useState("");
   const [mapsKey, setMapsKey] = useState("");
   const [sysAlerts, setSysAlerts] = useState(!!sysInfo.system_alerts);
   const [calendarSync, setCalendarSync] = useState(sysInfo.calendar_sync !== false);
@@ -494,7 +492,6 @@ export default function Settings({
     if (mistralKey.trim()) cfg.mistral_api_key = mistralKey.trim();
     if (nvidiaKey.trim()) cfg.nvidia_api_key = nvidiaKey.trim();
     if (tavilyKey.trim()) cfg.tavily_api_key = tavilyKey.trim();
-    if (elevenKey.trim()) cfg.elevenlabs_api_key = elevenKey.trim();
     if (mapsKey.trim()) cfg.google_maps_key = mapsKey.trim();
     return cfg;
   };
@@ -507,6 +504,7 @@ export default function Settings({
     setSaving(true);
     setSaveError("");
     try {
+      saveTtsProfile({ ...ttsProfile, provider: tts });
       if ((await onSave(buildCfg())) === false) {
         setSaveError("Some settings could not be saved. Check the warning and try again.");
         return;
@@ -916,14 +914,6 @@ export default function Settings({
       {!IS_MOBILE && (
         <Group title="Voice and places">
           <KeyField
-            label="ElevenLabs"
-            configured={sysInfo.has_elevenlabs_key}
-            note="Premium text-to-speech."
-            value={elevenKey}
-            onChange={setElevenKey}
-            placeholder="ElevenLabs API key"
-          />
-          <KeyField
             label="Google Maps"
             configured={sysInfo.has_google_maps_key || sysInfo.places_source === "google"}
             status={
@@ -995,16 +985,43 @@ export default function Settings({
                 Private and unlimited. The 60 MB voice downloads the first time JARVIS speaks.
               </div>
             )}
-            {tts === "elevenlabs" &&
-              (sysInfo.has_elevenlabs_key ? (
-                <div className="sp-desc">
-                  The most natural voice, but the free tier is about 10k characters a month.
-                </div>
-              ) : (
-                <Warn>ElevenLabs needs a key. Add it in API keys.</Warn>
-              ))}
           </Field>
         )}
+        {IS_MOBILE && (
+          <Field label="Voice provider">
+            <select className="sp-input" value={tts} onChange={(event) => setTts(event.target.value)}>
+              {MOBILE_TTS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </Field>
+        )}
+        <Group title="Advanced TTS">
+          {tts === "elevenlabs" && IS_MOBILE && (
+            <ElevenLabsSettings profile={ttsProfile} onChange={updateTtsProfile} />
+          )}
+          {tts === "elevenlabs" && !IS_MOBILE && (
+            <div className="sp-desc">ElevenLabs cloud voice configuration is currently available in the Android app.</div>
+          )}
+          {tts !== "elevenlabs" && (
+            <>
+              <Field label="Speech language">
+                <select className="sp-input" value={ttsProfile.language} onChange={(e) => updateTtsProfile({ language: e.target.value })}>
+                  {TTS_LANGUAGES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+              </Field>
+              <Field label={`Speech speed: ${ttsProfile.rate.toFixed(2)}x`}>
+                <input aria-label="TTS speech speed" type="range" min="0.5" max="1.5" step="0.05" value={ttsProfile.rate} onChange={(e) => updateTtsProfile({ rate: Number(e.target.value) })} style={{ width: "100%" }} />
+              </Field>
+              <Field label={`Voice pitch: ${ttsProfile.pitch.toFixed(2)}`}>
+                <input aria-label="TTS voice pitch" type="range" min="0.5" max="1.5" step="0.05" value={ttsProfile.pitch} onChange={(e) => updateTtsProfile({ pitch: Number(e.target.value) })} style={{ width: "100%" }} />
+              </Field>
+              <Field label="Voice name (optional)">
+                <input className="sp-input" value={ttsProfile.voiceName} onChange={(e) => updateTtsProfile({ voiceName: e.target.value })} placeholder="Exact installed Android voice name" maxLength={160} />
+              </Field>
+            </>
+          )}
+          <div className="sp-desc">{tts === "elevenlabs" ? "Uses the server-configured Burmese voice and the selected ElevenLabs model." : "Uses the Android system TTS engine. Burmese voice output depends on whether your installed TTS engine has a Burmese voice."}</div>
+          <button type="button" className="sp-btn" onClick={() => { saveTtsProfile({ ...ttsProfile, provider: tts }); void webSpeechTTS.speak(ttsProfile.language === "my-MM" ? "မင်္ဂလာပါ။ ဂျားဗစ် အသံစမ်းသပ်မှု ဖြစ်ပါတယ်။" : "Hello. This is the G.I JARVIS voice preview."); }}>Preview voice</button>
+        </Group>
         <div className="sp-field sp-row">
           <span className="sp-label">Wake phrase</span>
           <span className="sp-value sp-mono">{sysInfo.wakeWord || "hey_jarvis"}</span>
@@ -1508,7 +1525,7 @@ export default function Settings({
         "mistral_key",
         "tavily_key",
       ]
-    : ["groq_key", "gemini_key", "elevenlabs_key", "google_maps_key"];
+    : ["groq_key", "gemini_key", "google_maps_key"];
   const keyCount = keyFlags.filter((k) => sysInfo[`has_${k}`]).length;
   const rankedCount = sysInfo.routing?.models?.length ?? 0;
   const restingCount = quota.snapshot().benched?.length ?? 0;

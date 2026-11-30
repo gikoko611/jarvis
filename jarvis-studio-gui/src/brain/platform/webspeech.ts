@@ -14,6 +14,8 @@ import { invoke } from "@tauri-apps/api/core";
 import type { TextToSpeech } from "./index";
 import { inTauri } from "../tools/httpClient";
 import { stripMarkdownForSpeech } from "../formatting";
+import { loadTtsProfile } from "../ttsProfile";
+import { speakWithElevenLabs, stopElevenLabsAudio } from "../cloudTts";
 
 function synth(): SpeechSynthesis | null {
   return typeof window !== "undefined" && "speechSynthesis" in window
@@ -26,7 +28,8 @@ function synth(): SpeechSynthesis | null {
 // produce audio. Returns false if the plugin call fails (then we fall back to synth).
 async function nativeSpeak(text: string): Promise<boolean> {
   try {
-    await invoke("plugin:phone|speak", { text });
+    const profile = loadTtsProfile();
+    await invoke("plugin:phone|speak", { text, language: profile.language, rate: profile.rate, pitch: profile.pitch, voiceName: profile.voiceName });
     return true;
   } catch {
     return false;
@@ -94,6 +97,13 @@ export const webSpeechTTS: TextToSpeech = {
     const clean = stripMarkdownForSpeech(text);
     if (!clean) return;
 
+    const profile = loadTtsProfile();
+    if (profile.provider === "off") return;
+    if (profile.provider === "elevenlabs") {
+      await speakWithElevenLabs(clean, profile);
+      return;
+    }
+
     // On-device: speak through native Android TextToSpeech (the WebView has no
     // speechSynthesis). Hold "speaking" for an estimated duration, interruptible.
     if (inTauri()) {
@@ -139,8 +149,10 @@ export const webSpeechTTS: TextToSpeech = {
         const u = new SpeechSynthesisUtterance(clean);
         const v = pickVoice(s);
         if (v) u.voice = v;
-        u.rate = 1.0;
-        u.pitch = 1.0;
+        const profile = loadTtsProfile();
+        u.lang = profile.language === "system" ? "" : profile.language;
+        u.rate = profile.rate;
+        u.pitch = profile.pitch;
         let done = false;
         const finish = () => {
           if (done) return;
@@ -160,6 +172,7 @@ export const webSpeechTTS: TextToSpeech = {
   },
 
   stop(): Promise<void> {
+    stopElevenLabsAudio();
     if (inTauri()) invoke("plugin:phone|stop_speaking").catch(() => {});
     if (stopCurrent) stopCurrent(); // cut the native "speaking" wait short
     try {

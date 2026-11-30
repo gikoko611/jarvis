@@ -1,30 +1,84 @@
 name: Build APK
+
 on:
+  push:
+    branches:
+      - feature/gikoko-jarvis-v2-redgold-armv7
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  build:
+  build-armv7:
+    name: Build Redmi 9A ARMv7 APK
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - uses: actions/setup-java@v4
+          node-version: 24
+          cache: npm
+          cache-dependency-path: jarvis-studio-gui/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
         with:
-          targets: aarch64-linux-android
-      - name: Install packages
+          packages: platform-tools
+
+      - name: Install Android platform and ARMv7 NDK packages
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Install Rust ARMv7 Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-linux-androideabi
+
+      - name: Install frontend dependencies
         working-directory: jarvis-studio-gui
         run: npm ci
-      - name: Build APK
+
+      - name: Typecheck, lint, and run tests
+        working-directory: jarvis-studio-gui
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test
+          npm run test:contracts
+          npm run test:release-gate
+          node --test ../services/elevenlabs-proxy/index.test.mjs
+
+      - name: Build Android ARMv7 debug APK
         working-directory: jarvis-studio-gui
         env:
-          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: npx tauri android build --debug --apk --target aarch64
-      - uses: actions/upload-artifact@v4
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
+        run: npx tauri android build --debug --apk --target armv7
+
+      - name: Verify APK ABI
+        shell: bash
+        run: |
+          APK=$(find jarvis-studio-gui/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
+          test -n "$APK"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.jarvis.app'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -E "native-code:.*armeabi-v7a"
+
+      - name: Upload installable APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: jarvis-apk
-          path: jarvis-studio-gui/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          name: GIKOKO-JARVIS-Redmi9A-ARMv7-debug
+          if-no-files-found: error
+          path: ${{ env.APK_PATH }}
+          retention-days: 14
