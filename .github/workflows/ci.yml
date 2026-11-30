@@ -24,6 +24,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Validate the Termux allowlist script
+        run: bash -n ../integrations/termux/gijarvis-allowlist.sh
+
       - name: Typecheck
         run: npm run typecheck
 
