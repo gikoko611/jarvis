@@ -8,7 +8,6 @@ export const TTS_OPTIONS = [
   { value: "piper", label: "Piper — offline neural voice, free", short: "Piper" },
   { value: "edge-tts", label: "Edge TTS — online", short: "Edge TTS" },
   { value: "pyttsx3", label: "pyttsx3 — offline, robotic", short: "pyttsx3" },
-  { value: "elevenlabs", label: "ElevenLabs — Burmese cloud voice", short: "ElevenLabs" },
   { value: "off", label: "Off", short: "Off" },
 ] as const;
 
