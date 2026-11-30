@@ -1,40 +1,67 @@
 name: Build APK
+
 on:
+  push:
+    branches:
+      - feature/gikoko-jarvis-v2-redgold-armv7
   workflow_dispatch:
     inputs:
       target:
-        description: Android ABI target (ARMv7 is experimental until device-tested)
+        description: Android ABI target (Redmi 9A uses ARMv7)
         required: true
         type: choice
         default: armv7
         options:
           - armv7
           - aarch64
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_TARGET: ${{ inputs.target || 'armv7' }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
+          cache: npm
+          cache-dependency-path: jarvis-studio-gui/package-lock.json
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - name: Install Rust Android target
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ inputs.target == 'armv7' && 'armv7-linux-androideabi' || 'aarch64-linux-android' }}
+          targets: ${{ env.ANDROID_TARGET == 'armv7' && 'armv7-linux-androideabi' || 'aarch64-linux-android' }}
+
       - name: Install packages
         working-directory: jarvis-studio-gui
         run: npm ci
-      - name: Build APK
+
+      - name: Check frontend and cloud proxy
+        working-directory: jarvis-studio-gui
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test
+          npm run test:contracts
+          npm run test:release-gate
+          node --test ../services/elevenlabs-proxy/index.test.mjs
+
+      - name: Build Android debug APK
         working-directory: jarvis-studio-gui
         env:
           NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: npx tauri android build --debug --apk --target ${{ inputs.target }}
-      - uses: actions/upload-artifact@v4
+        run: npx tauri android build --debug --apk --target "$ANDROID_TARGET"
+
+      - name: Upload installable APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: jarvis-apk-${{ inputs.target }}
+          name: GIKOKO-JARVIS-${{ env.ANDROID_TARGET }}-debug
+          if-no-files-found: error
           path: jarvis-studio-gui/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
