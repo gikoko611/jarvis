@@ -7,12 +7,12 @@ import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const repo = "https://github.com/AnaaySampat/jarvis";
+const repo = "https://github.com/gikoko611/jarvis";
 
 export async function verifyPublishedOrder(manifest, getJson) {
   let signingAnchor = null;
   for (let page = 1; ; page++) {
-    const releases = await getJson(`https://api.github.com/repos/AnaaySampat/jarvis/releases?per_page=100&page=${page}`);
+    const releases = await getJson(`https://api.github.com/repos/gikoko611/jarvis/releases?per_page=100&page=${page}`);
     for (const release of releases.filter((item) => !item.draft)) {
       const match = /^v(\d+)\.(\d+)\.(\d+)(?:-[\w.-]+)?$/.exec(release.tag_name || "");
       if (!match) continue;
