@@ -11,6 +11,7 @@ import * as quota from "../brain/quota";
 import { normalizeWakeSensitivity } from "../brain/platform/wakeword";
 import { normalizeTts, TTS_OPTIONS as TTS_OPTS } from "../brain/ttsOptions";
 import { loadTtsProfile, saveTtsProfile, TTS_LANGUAGES } from "../brain/ttsProfile";
+import { webSpeechTTS } from "../brain/platform/webspeech";
 import {
   loadSkills,
   parseSkillFile,
@@ -999,6 +1000,7 @@ export default function Settings({
             <input className="sp-input" value={ttsProfile.voiceName} onChange={(e) => updateTtsProfile({ voiceName: e.target.value })} placeholder="Exact installed Android voice name" maxLength={160} />
           </Field>
           <div className="sp-desc">Uses the Android system TTS engine at no JARVIS subscription cost. Burmese voice output depends on whether your installed TTS engine has a Burmese voice.</div>
+          <button type="button" className="sp-btn" onClick={() => { saveTtsProfile(ttsProfile); void webSpeechTTS.speak(ttsProfile.language === "my-MM" ? "မင်္ဂလာပါ။ ဂျားဗစ် အသံစမ်းသပ်မှု ဖြစ်ပါတယ်။" : "Hello. This is the G.I JARVIS voice preview."); }}>Preview voice</button>
         </Group>
         <div className="sp-field sp-row">
           <span className="sp-label">Wake phrase</span>
