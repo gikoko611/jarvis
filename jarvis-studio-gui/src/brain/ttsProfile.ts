@@ -5,7 +5,6 @@ export type TtsProfile = {
   voiceName: string;
   provider: string;
   cloudBaseUrl: string;
-  cloudVoiceId: string;
   cloudModelId: string;
 };
 
@@ -15,8 +14,7 @@ export const DEFAULT_TTS_PROFILE: TtsProfile = {
   pitch: 0.86,
   voiceName: "",
   provider: "native",
-  cloudBaseUrl: "",
-  cloudVoiceId: "",
+  cloudBaseUrl: "https://gikoko-jarvis-cloud.onrender.com",
   cloudModelId: "eleven_multilingual_v2",
 };
 
@@ -46,7 +44,6 @@ export function normalizeTtsProfile(value: unknown): TtsProfile {
       ? String(input.provider)
       : DEFAULT_TTS_PROFILE.provider,
     cloudBaseUrl: typeof input.cloudBaseUrl === "string" ? input.cloudBaseUrl.slice(0, 300) : "",
-    cloudVoiceId: typeof input.cloudVoiceId === "string" ? input.cloudVoiceId.slice(0, 128) : "",
     cloudModelId: typeof input.cloudModelId === "string" ? input.cloudModelId.slice(0, 100) : DEFAULT_TTS_PROFILE.cloudModelId,
   };
 }
