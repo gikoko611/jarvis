@@ -18,11 +18,12 @@ The updater endpoints and release metadata builder must point to this fork: `gik
 The Node service in `services/elevenlabs-proxy` keeps the ElevenLabs API key server-side and exposes:
 - `GET /health` — non-secret service readiness flags.
 - `GET /v1/config` — enabled provider and request limits (proxy-token protected).
-- `GET /v1/elevenlabs/voices` and `GET /v1/elevenlabs/models` — authenticated provider catalogs.
-- `POST /v1/elevenlabs/text-to-speech/:voiceId` — authenticated audio generation.
+- `GET /v1/elevenlabs/models` — authenticated TTS model catalog.
+- `POST /v1/elevenlabs/text-to-speech` — authenticated audio generation using the server-selected default voice.
 
 The proxy requires two server environment variables:
 - `ELEVENLABS_API_KEY`: the user's ElevenLabs API key.
+- `ELEVENLABS_VOICE_ID`: the default Burmese voice ID selected by the account owner; it is never exposed as an app control.
 - `JARVIS_PROXY_TOKEN`: a separate access token generated for the app-to-proxy connection.
 
 The GitHub Actions repository secret `ELEVENLABS_API_KEY` is not automatically visible to Render. When creating the Render service, set the same key in that service's Environment settings. The Blueprint generates `JARVIS_PROXY_TOKEN`; copy that value into the Android app's Voice Settings, where it is stored using the existing Android secure credential bridge. Never use the ElevenLabs API key as the proxy token.
