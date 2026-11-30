@@ -1001,21 +1001,25 @@ export default function Settings({
           {tts === "elevenlabs" && !IS_MOBILE && (
             <div className="sp-desc">ElevenLabs cloud voice configuration is currently available in the Android app.</div>
           )}
-          <Field label="Speech language">
-            <select className="sp-input" value={ttsProfile.language} onChange={(e) => updateTtsProfile({ language: e.target.value })}>
-              {TTS_LANGUAGES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </select>
-          </Field>
-          <Field label={`Speech speed: ${ttsProfile.rate.toFixed(2)}x`}>
-            <input aria-label="TTS speech speed" type="range" min="0.5" max="1.5" step="0.05" value={ttsProfile.rate} onChange={(e) => updateTtsProfile({ rate: Number(e.target.value) })} style={{ width: "100%" }} />
-          </Field>
-          <Field label={`Voice pitch: ${ttsProfile.pitch.toFixed(2)}`}>
-            <input aria-label="TTS voice pitch" type="range" min="0.5" max="1.5" step="0.05" value={ttsProfile.pitch} onChange={(e) => updateTtsProfile({ pitch: Number(e.target.value) })} style={{ width: "100%" }} />
-          </Field>
-          <Field label="Voice name (optional)">
-            <input className="sp-input" value={ttsProfile.voiceName} onChange={(e) => updateTtsProfile({ voiceName: e.target.value })} placeholder="Exact installed Android voice name" maxLength={160} />
-          </Field>
-          <div className="sp-desc">{tts === "elevenlabs" ? "Uses your configured G.I JARVIS cloud proxy and ElevenLabs account. Burmese voice availability depends on the selected voice and model." : "Uses the Android system TTS engine. Burmese voice output depends on whether your installed TTS engine has a Burmese voice."}</div>
+          {tts !== "elevenlabs" && (
+            <>
+              <Field label="Speech language">
+                <select className="sp-input" value={ttsProfile.language} onChange={(e) => updateTtsProfile({ language: e.target.value })}>
+                  {TTS_LANGUAGES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+              </Field>
+              <Field label={`Speech speed: ${ttsProfile.rate.toFixed(2)}x`}>
+                <input aria-label="TTS speech speed" type="range" min="0.5" max="1.5" step="0.05" value={ttsProfile.rate} onChange={(e) => updateTtsProfile({ rate: Number(e.target.value) })} style={{ width: "100%" }} />
+              </Field>
+              <Field label={`Voice pitch: ${ttsProfile.pitch.toFixed(2)}`}>
+                <input aria-label="TTS voice pitch" type="range" min="0.5" max="1.5" step="0.05" value={ttsProfile.pitch} onChange={(e) => updateTtsProfile({ pitch: Number(e.target.value) })} style={{ width: "100%" }} />
+              </Field>
+              <Field label="Voice name (optional)">
+                <input className="sp-input" value={ttsProfile.voiceName} onChange={(e) => updateTtsProfile({ voiceName: e.target.value })} placeholder="Exact installed Android voice name" maxLength={160} />
+              </Field>
+            </>
+          )}
+          <div className="sp-desc">{tts === "elevenlabs" ? "Uses the server-configured Burmese voice and the selected ElevenLabs model." : "Uses the Android system TTS engine. Burmese voice output depends on whether your installed TTS engine has a Burmese voice."}</div>
           <button type="button" className="sp-btn" onClick={() => { saveTtsProfile({ ...ttsProfile, provider: tts }); void webSpeechTTS.speak(ttsProfile.language === "my-MM" ? "မင်္ဂလာပါ။ ဂျားဗစ် အသံစမ်းသပ်မှု ဖြစ်ပါတယ်။" : "Hello. This is the G.I JARVIS voice preview."); }}>Preview voice</button>
         </Group>
         <div className="sp-field sp-row">
