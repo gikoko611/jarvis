@@ -12,10 +12,16 @@ export const TTS_OPTIONS = [
   { value: "off", label: "Off", short: "Off" },
 ] as const;
 
-export type TtsOption = (typeof TTS_OPTIONS)[number]["value"];
+export const MOBILE_TTS_OPTIONS = [
+  { value: "native", label: "Android System TTS", short: "System TTS" },
+  { value: "elevenlabs", label: "ElevenLabs — Burmese cloud voice", short: "ElevenLabs" },
+  { value: "off", label: "Off", short: "Off" },
+] as const;
+
+export type TtsOption = (typeof TTS_OPTIONS)[number]["value"] | (typeof MOBILE_TTS_OPTIONS)[number]["value"];
 
 export function normalizeTts(value: unknown): TtsOption {
-  return TTS_OPTIONS.some((option) => option.value === value)
+  return [...TTS_OPTIONS, ...MOBILE_TTS_OPTIONS].some((option) => option.value === value)
     ? (value as TtsOption)
     : "piper";
 }
