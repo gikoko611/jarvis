@@ -14,6 +14,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { TextToSpeech } from "./index";
 import { inTauri } from "../tools/httpClient";
 import { stripMarkdownForSpeech } from "../formatting";
+import { loadTtsProfile } from "../ttsProfile";
 
 function synth(): SpeechSynthesis | null {
   return typeof window !== "undefined" && "speechSynthesis" in window
@@ -26,7 +27,8 @@ function synth(): SpeechSynthesis | null {
 // produce audio. Returns false if the plugin call fails (then we fall back to synth).
 async function nativeSpeak(text: string): Promise<boolean> {
   try {
-    await invoke("plugin:phone|speak", { text });
+    const profile = loadTtsProfile();
+    await invoke("plugin:phone|speak", { text, language: profile.language, rate: profile.rate, pitch: profile.pitch, voiceName: profile.voiceName });
     return true;
   } catch {
     return false;
@@ -139,8 +141,10 @@ export const webSpeechTTS: TextToSpeech = {
         const u = new SpeechSynthesisUtterance(clean);
         const v = pickVoice(s);
         if (v) u.voice = v;
-        u.rate = 1.0;
-        u.pitch = 1.0;
+        const profile = loadTtsProfile();
+        u.lang = profile.language === "system" ? "" : profile.language;
+        u.rate = profile.rate;
+        u.pitch = profile.pitch;
         let done = false;
         const finish = () => {
           if (done) return;
