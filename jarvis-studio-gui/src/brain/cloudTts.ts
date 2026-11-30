@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 const SECRET_NAME = "jarvis_cloud_proxy_token";
 let activeAudio: HTMLAudioElement | null = null;
 let activeObjectUrl: string | null = null;
+let stopActivePlayback: (() => void) | null = null;
 
 export type CloudVoice = { voiceId: string; name: string; category?: string; labels?: Record<string, string> };
 export type CloudModel = { modelId: string; name: string; languages?: string[] };
@@ -72,13 +73,23 @@ export async function speakWithElevenLabs(
   activeAudio = new Audio(activeObjectUrl);
   await new Promise<void>((resolve, reject) => {
     const audio = activeAudio!;
-    audio.onended = () => { stopElevenLabsAudio(); resolve(); };
-    audio.onerror = () => { stopElevenLabsAudio(); reject(new Error("Could not play ElevenLabs audio on this device.")); };
-    audio.play().catch((error) => { stopElevenLabsAudio(); reject(error); });
+    let settled = false;
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      stopActivePlayback = null;
+      clearActiveAudio();
+      if (error) reject(error);
+      else resolve();
+    };
+    stopActivePlayback = () => finish();
+    audio.onended = () => finish();
+    audio.onerror = () => finish(new Error("Could not play ElevenLabs audio on this device."));
+    audio.play().catch((error) => finish(error instanceof Error ? error : new Error(String(error))));
   });
 }
 
-export function stopElevenLabsAudio(): void {
+function clearActiveAudio(): void {
   if (activeAudio) {
     activeAudio.pause();
     activeAudio.removeAttribute("src");
@@ -88,5 +99,15 @@ export function stopElevenLabsAudio(): void {
   if (activeObjectUrl) {
     URL.revokeObjectURL(activeObjectUrl);
     activeObjectUrl = null;
+  }
+}
+
+export function stopElevenLabsAudio(): void {
+  if (stopActivePlayback) {
+    const stop = stopActivePlayback;
+    stopActivePlayback = null;
+    stop();
+  } else {
+    clearActiveAudio();
   }
 }
