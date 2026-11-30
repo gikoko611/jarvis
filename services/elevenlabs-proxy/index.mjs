@@ -138,6 +138,7 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch } = 
       if (req.method === "GET" && url.pathname === "/v1/config") {
         json(res, 200, {
           providers: { elevenLabs: Boolean(env.ELEVENLABS_API_KEY) },
+          elevenLabs: { voiceConfigured: Boolean(env.ELEVENLABS_VOICE_ID) },
           limits: { maxTextCharacters: MAX_TEXT, requestsPerMinute: RATE_LIMIT },
         });
         return;
