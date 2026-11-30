@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { loadElevenLabsCatalog } from "../brain/cloudTts";
 import { Field } from "./Sheet";
 
@@ -9,7 +9,7 @@ export default function ElevenLabsSettings({ profile, onChange }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Checking cloud connection…");
 
-  const loadModels = async () => {
+  const loadModels = useCallback(async () => {
     if (!profile.cloudBaseUrl) {
       setStatus("Cloud service URL is not configured.");
       return;
@@ -19,6 +19,9 @@ export default function ElevenLabsSettings({ profile, onChange }) {
       const catalog = await loadElevenLabsCatalog(profile.cloudBaseUrl);
       if (!catalog.voiceConfigured) {
         setStatus("No voice is available in the ElevenLabs account yet.");
+        setModels([]);
+        setVoiceName("");
+        setVoiceSelection("");
         return;
       }
       setModels(catalog.models);
@@ -36,9 +39,12 @@ export default function ElevenLabsSettings({ profile, onChange }) {
     } finally {
       setBusy(false);
     }
-  };
+  }, [profile.cloudBaseUrl, profile.cloudModelId, onChange]);
 
-  useEffect(() => { void loadModels(); }, [profile.cloudBaseUrl]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadModels(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadModels]);
 
   return (
     <div className="sp-field">
