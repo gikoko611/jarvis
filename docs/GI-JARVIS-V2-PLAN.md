@@ -9,6 +9,7 @@ This branch is the Redmi 9A-focused V2 workstream. It preserves `main` and recor
 - Autonomy: the model may select and run only tools the user has enabled. Destructive actions, external messages/payments, permission changes, and arbitrary shell execution require an explicit confirmation.
 - Target device: Xiaomi Redmi 9A, Android 10, 32-bit Android userspace (`armeabi-v7a` / Termux `arm`).
 - Integrations: custom OpenAI-compatible API, Android app automation, Termux, Tasker, Burmese speech input/output.
+- Product policy: ad-free, no in-app subscription or paid feature gate; free/local alternatives first. Third-party API providers may still charge their own account fees. See [`FREE-EDITION-POLICY.md`](./FREE-EDITION-POLICY.md).
 
 ## Verified baseline
 
