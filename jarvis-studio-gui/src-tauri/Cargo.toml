@@ -50,6 +50,12 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_Threading",
 ] }
 
+[profile.dev]
+# Keep debug APKs installable on low-storage Android devices without embedding
+# large Rust DWARF/debug sections in the native library.
+debug = 0
+strip = "debuginfo"
+
 [profile.release]
 panic = "abort"
 codegen-units = 1
