@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { createManifest, verifyPublishedOrder, signerDigest } from "./build-android-update.mjs";
 const config = { version: "2.5.6-rc.2", bundle: { android: { versionCode: 2005007 } } };
 const notes = { versionName: config.version, title: "Updates", features: [{ id: "popup", title: "New popup" }], fixes: [] };
-const inspected = { versionName: config.version, versionCode: 2005007, packageId: "com.jarvis.app", minSdk: 24, arm64: true };
+const inspected = { versionName: config.version, versionCode: 2005007, packageId: "com.jarvis.app", minSdk: 24, armv7: true };
 test("release manifest binds authored features to verified APK bytes and identity", () => {
   const apk = Buffer.from("test apk");
   const result = createManifest(config, notes, apk, inspected);
@@ -12,10 +12,10 @@ test("release manifest binds authored features to verified APK bytes and identit
   assert.equal(result.assets[0].sha256, createHash("sha256").update(apk).digest("hex"));
   assert.equal(result.assets[0].size, apk.length);
   assert.equal(result.features.length, 1);
-  assert.match(result.assets[0].url, /v2\.5\.6-rc\.2\/JARVIS-v2\.5\.6-rc\.2-arm64\.apk$/);
+  assert.match(result.assets[0].url, /v2\.5\.6-rc\.2\/JARVIS-v2\.5\.6-rc\.2-armv7.apk$/);
 });
 test("incorrect APK identity, version, ABI and absent explicit build code block publishing", () => {
-  for (const change of [{ packageId: "com.other.app" }, { versionCode: 1 }, { versionName: "2.5.0" }, { arm64: false }, { minSdk: 26 }]) {
+  for (const change of [{ packageId: "com.other.app" }, { versionCode: 1 }, { versionName: "2.5.0" }, { armv7: false }, { minSdk: 26 }]) {
     assert.throws(() => createManifest(config, notes, Buffer.from("apk"), { ...inspected, ...change }));
   }
   assert.throws(() => createManifest({ version: config.version }, notes, Buffer.from("apk"), inspected));
