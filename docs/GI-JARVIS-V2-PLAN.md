@@ -65,6 +65,6 @@ Implementation note: the original phone plugin already exposes app launch, Acces
 6. No feature is described as device-tested until it has passed on the Redmi 9A itself.
 
 
-## Advanced TTS
+## Advanced TTS and cloud updates
 
-The isolated free-first speech profile and Android native TTS controls are documented in [Advanced TTS Module](ADVANCED-TTS-MODULE.md). This is additive; existing voice input, wake-word, and speech completion/Stop flows are preserved.
+The local speech profile remains available, and an optional ElevenLabs provider now routes through a server-side proxy so the provider API key is not embedded in the APK. See [Advanced TTS Module](ADVANCED-TTS-MODULE.md) and [Cloud TTS and Remote Updates](CLOUD-TTS-AND-REMOTE-UPDATES.md). The existing GitHub Release updater is being aligned to this fork. Native Android changes still require a signed APK update; cloud environment/config changes do not.
