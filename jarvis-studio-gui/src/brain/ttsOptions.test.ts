@@ -7,7 +7,6 @@ describe("free-edition TTS options", () => {
       "piper",
       "edge-tts",
       "pyttsx3",
-      "elevenlabs",
       "off",
     ]);
   });
