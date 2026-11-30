@@ -61,6 +61,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 36
+          ndk-version: 27.0.12077973
+          build-tools: 36.0.0
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-linux-android
