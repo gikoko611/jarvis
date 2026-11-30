@@ -20,16 +20,21 @@ function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
+    let tooLarge = false;
     req.on("data", (chunk) => {
       size += chunk.length;
       if (size > MAX_BODY) {
-        reject(Object.assign(new Error("Request body is too large."), { statusCode: 413 }));
-        req.destroy();
+        tooLarge = true;
+        chunks.length = 0;
         return;
       }
-      chunks.push(chunk);
+      if (!tooLarge) chunks.push(chunk);
     });
     req.on("end", () => {
+      if (tooLarge) {
+        reject(Object.assign(new Error("Request body is too large."), { statusCode: 413 }));
+        return;
+      }
       try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8"))); }
       catch { reject(Object.assign(new Error("Expected a JSON request body."), { statusCode: 400 })); }
     });
@@ -159,6 +164,10 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch } = 
       const ttsMatch = req.method === "POST" && url.pathname.match(/^\/v1\/elevenlabs\/text-to-speech\/([A-Za-z0-9_-]{1,128})$/);
       if (ttsMatch) {
         const body = await readBody(req);
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          json(res, 400, { error: "invalid_json_body" });
+          return;
+        }
         const text = typeof body.text === "string" ? body.text.trim() : "";
         const modelId = typeof body.modelId === "string" ? body.modelId : "";
         if (!text || text.length > MAX_TEXT) {
