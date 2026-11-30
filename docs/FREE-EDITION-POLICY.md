@@ -8,8 +8,9 @@ G.I JARVIS should remain ad-free and should not introduce an in-app paid tier, s
 - The Android app manifest has no advertising ID permission or advertising component.
 - The Android Gradle dependency declarations have no Play Billing or advertising SDK.
 - No in-app subscription, purchase, or paywall flow was found in the inspected app settings and manifests.
-- The desktop Settings UI previously exposed ElevenLabs Premium TTS and Google Chirp 3 HD. Those paid/cloud TTS choices have been removed from the free-edition voice selector.
-- Existing saved legacy TTS values such as `elevenlabs` and `chirp` now normalize to Piper when Settings loads. Free choices remain Piper, Edge TTS, pyttsx3, and Off.
+- ElevenLabs is now an optional bring-your-own-account cloud TTS provider. Its API key must remain on the authenticated cloud proxy, never in the APK.
+- Free/local choices remain available. ElevenLabs usage can consume the user's own paid or free-tier provider quota; JARVIS does not subsidize or promise unlimited ElevenLabs usage.
+- The cloud proxy and remote update boundary are documented in [CLOUD-TTS-AND-REMOTE-UPDATES.md](./CLOUD-TTS-AND-REMOTE-UPDATES.md).
 
 ## Important distinction: external provider charges
 
