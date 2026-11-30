@@ -33,9 +33,12 @@ jobs:
       - name: Set up Android SDK and NDK
         uses: android-actions/setup-android@v3
         with:
-          api-level: 36
-          ndk-version: 27.0.12077973
-          build-tools: 36.0.0
+          packages: platform-tools
+
+      - name: Install Android platform and ARMv7 NDK packages
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
 
       - name: Install Rust ARMv7 Android target
         uses: dtolnay/rust-toolchain@stable
