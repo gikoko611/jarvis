@@ -117,7 +117,14 @@ phone_command!(set_wake_sensitivity(level: i32) -> ActionResponse, VolumeRequest
 phone_command!(read_clipboard() -> ActionResponse);
 phone_command!(open_system_settings(target: String) -> ActionResponse, SystemSettingsRequest);
 phone_command!(open_accessibility_settings() -> ActionResponse);
-phone_command!(speak(text: String) -> ActionResponse, SpeakRequest);
+#[command]
+pub(crate) async fn speak<R: Runtime>(
+    app: AppHandle<R>, text: String, language: Option<String>, rate: Option<f32>, pitch: Option<f32>, voice_name: Option<String>,
+) -> crate::Result<ActionResponse> {
+    let rate = rate.filter(|v| v.is_finite()).unwrap_or(0.92).clamp(0.5, 1.5);
+    let pitch = pitch.filter(|v| v.is_finite()).unwrap_or(0.86).clamp(0.5, 1.5);
+    app.phone().speak(SpeakRequest { text, language: language.unwrap_or_else(|| "en-GB".into()), rate, pitch, voice_name: voice_name.unwrap_or_default() })
+}
 phone_command!(stop_speaking() -> ActionResponse);
 phone_command!(poll_speaking() -> crate::models::SpeakingStateResponse);
 phone_command!(start_wake_word() -> ActionResponse);
