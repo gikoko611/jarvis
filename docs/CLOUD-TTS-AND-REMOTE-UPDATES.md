@@ -3,7 +3,7 @@
 ## What changes without installing a new APK
 
 - Changing `ELEVENLABS_API_KEY` in the cloud service environment changes the credential used by the proxy after Render applies the environment update and the service restarts/redeploys.
-- Changing the selected ElevenLabs voice/model in the app changes saved settings only.
+- Changing the selected ElevenLabs model in the app changes saved settings only.
 - Updating the proxy implementation on the linked Git branch deploys the cloud service; the installed APK can continue using the same HTTPS API contract.
 - Remote configuration and provider catalog responses are delivered by the cloud service. Do not place provider API keys in the APK, JavaScript bundle, Git repository, or public configuration.
 
@@ -17,18 +17,18 @@ The updater endpoints and release metadata builder must point to this fork: `gik
 
 The Node service in `services/elevenlabs-proxy` keeps the ElevenLabs API key server-side and exposes:
 - `GET /health` — non-secret service readiness flags.
-- `GET /v1/config` — enabled provider and request limits (proxy-token protected).
-- `GET /v1/elevenlabs/models` — authenticated TTS model catalog.
-- `POST /v1/elevenlabs/text-to-speech` — authenticated audio generation using the server-selected default voice.
+- `GET /v1/config` — enabled provider, automatically selected voice status/name, and request limits.
+- `GET /v1/elevenlabs/models` — available TTS model catalog.
+- `POST /v1/elevenlabs/text-to-speech` — audio generation using the server-selected account voice.
 
-The proxy requires two server environment variables:
+The only required server environment variable is:
 - `ELEVENLABS_API_KEY`: the user's ElevenLabs API key.
-- `ELEVENLABS_VOICE_ID`: the default Burmese voice ID selected by the account owner; it is never exposed as an app control.
-- `JARVIS_PROXY_TOKEN`: a separate access token generated for the app-to-proxy connection.
 
-The GitHub Actions repository secret `ELEVENLABS_API_KEY` is not automatically visible to Render. When creating the Render service, set the same key in that service's Environment settings. The Blueprint generates `JARVIS_PROXY_TOKEN`; copy that value into the Android app's Voice Settings, where it is stored using the existing Android secure credential bridge. Never use the ElevenLabs API key as the proxy token.
+The server first prefers a voice whose verified-language metadata identifies Burmese/Myanmar. If none is tagged that way, it falls back to the first voice available in the account. The fallback is surfaced in app Settings and must be tested for Burmese pronunciation. An optional `ELEVENLABS_VOICE_ID` environment variable can override automatic selection, but it is not required.
 
-The proxy enforces bearer authentication, a per-IP request limit, a maximum text length, a TTS model allowlist discovered from ElevenLabs, and generic upstream error messages that do not disclose credentials. The rate limiter is in-memory and is a baseline safeguard, not a substitute for monitoring or stronger abuse controls for a public multi-user service.
+The GitHub Actions repository secret `ELEVENLABS_API_KEY` is not automatically visible to Render. Set the same key in the Render service's Environment settings. The app does not need a Voice ID or proxy token.
+
+The proxy is intentionally unauthenticated for this single-user setup, with a per-IP in-memory request limit, a maximum text length, a TTS model allowlist discovered from ElevenLabs, and generic upstream error messages that do not disclose credentials. Because the endpoint is public, anyone who discovers its URL can attempt to use the account quota; the rate limit is a basic safeguard, not strong access control.
 
 ## Deployment
 
@@ -36,7 +36,7 @@ The root `render.yaml` defines one free-plan Node web service in Singapore with 
 
 ## Device and release caveats
 
-- The app's proxy URL and access token must be configured once in Android Voice Settings.
+- The app connects to the cloud service URL configured in its TTS profile.
 - The Android app CSP permits HTTPS connections to Render's `onrender.com` service hostnames.
-- The current production release workflow and release-manifest generator still need an ARMv7 release lane before the updater can distribute a Redmi 9A-compatible `armeabi-v7a` release. Do not install an ARM64-only release on the 32-bit Redmi 9A.
-- CI and a real Redmi 9A end-to-end TTS test are still required before calling the feature production-ready.
+- The Redmi 9A uses a 32-bit ARMv7 Android userspace. Do not install an ARM64-only APK.
+- CI, an ARMv7 APK build, and a real Redmi 9A end-to-end test are still required before calling the feature production-ready.
