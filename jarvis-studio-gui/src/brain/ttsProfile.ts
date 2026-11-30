@@ -3,6 +3,10 @@ export type TtsProfile = {
   rate: number;
   pitch: number;
   voiceName: string;
+  provider: string;
+  cloudBaseUrl: string;
+  cloudVoiceId: string;
+  cloudModelId: string;
 };
 
 export const DEFAULT_TTS_PROFILE: TtsProfile = {
@@ -10,6 +14,10 @@ export const DEFAULT_TTS_PROFILE: TtsProfile = {
   rate: 0.92,
   pitch: 0.86,
   voiceName: "",
+  provider: "piper",
+  cloudBaseUrl: "",
+  cloudVoiceId: "",
+  cloudModelId: "eleven_multilingual_v2",
 };
 
 export const TTS_LANGUAGES = [
@@ -34,6 +42,12 @@ export function normalizeTtsProfile(value: unknown): TtsProfile {
     rate: Number.isFinite(rate) ? Math.min(1.5, Math.max(0.5, rate)) : DEFAULT_TTS_PROFILE.rate,
     pitch: Number.isFinite(pitch) ? Math.min(1.5, Math.max(0.5, pitch)) : DEFAULT_TTS_PROFILE.pitch,
     voiceName: typeof input.voiceName === "string" ? input.voiceName.slice(0, 160) : "",
+    provider: ["piper", "edge-tts", "pyttsx3", "off", "elevenlabs"].includes(String(input.provider))
+      ? String(input.provider)
+      : DEFAULT_TTS_PROFILE.provider,
+    cloudBaseUrl: typeof input.cloudBaseUrl === "string" ? input.cloudBaseUrl.slice(0, 300) : "",
+    cloudVoiceId: typeof input.cloudVoiceId === "string" ? input.cloudVoiceId.slice(0, 128) : "",
+    cloudModelId: typeof input.cloudModelId === "string" ? input.cloudModelId.slice(0, 100) : DEFAULT_TTS_PROFILE.cloudModelId,
   };
 }
 
