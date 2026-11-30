@@ -179,7 +179,12 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch } = 
           json(res, 400, { error: "unsupported_model" });
           return;
         }
-        const upstream = await elevenLabs(`/v1/text-to-speech/${ttsMatch[1]}?output_format=mp3_44100_128`, {
+        const voiceId = String(env.ELEVENLABS_VOICE_ID || "").trim();
+        if (!voiceId) {
+          json(res, 503, { error: "elevenlabs_voice_not_configured" });
+          return;
+        }
+        const upstream = await elevenLabs(`/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`, {
           method: "POST",
           headers: { "content-type": "application/json", accept: "audio/mpeg" },
           body: JSON.stringify({
