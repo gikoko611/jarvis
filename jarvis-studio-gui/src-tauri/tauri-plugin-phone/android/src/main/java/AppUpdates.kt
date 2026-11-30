@@ -182,7 +182,7 @@ internal object AppUpdates {
         if (previous.optString("phase") in setOf("downloading", "installing", "awaiting_confirmation")) return
         try {
             val beta = p.getString("channel", "stable") == "beta"
-            val raw = json(ctx, "https://api.github.com/repos/AnaaySampat/jarvis/releases" + if (beta) "?per_page=20" else "/latest", true)
+            val raw = json(ctx, "https://api.github.com/repos/gikoko611/jarvis/releases" + if (beta) "?per_page=20" else "/latest", true)
             val releases = if (beta) JSONArray(raw) else JSONArray().put(JSONObject(raw))
             val current = installed(ctx)
             var chosen: JSONObject? = null
