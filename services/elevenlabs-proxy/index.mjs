@@ -1,5 +1,4 @@
 import http from "node:http";
-import { timingSafeEqual } from "node:crypto";
 
 const MAX_BODY = 24 * 1024;
 const MAX_TEXT = 5000;
@@ -42,12 +41,6 @@ function readBody(req) {
   });
 }
 
-function safeEqual(left, right) {
-  const a = Buffer.from(String(left || ""));
-  const b = Buffer.from(String(right || ""));
-  return a.length > 0 && a.length === b.length && timingSafeEqual(a, b);
-}
-
 function clientIp(req) {
   // Trust the direct peer by default; do not trust arbitrary X-Forwarded-For chains.
   return req.socket.remoteAddress || "unknown";
@@ -56,6 +49,7 @@ function clientIp(req) {
 export function createApp({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
   const buckets = new Map();
   let modelCache = { expiresAt: 0, models: [] };
+  let voiceCache = { expiresAt: 0, voiceId: "", voiceName: "", selection: "" };
 
   async function elevenLabs(path, init = {}) {
     const apiKey = env.ELEVENLABS_API_KEY;
@@ -76,6 +70,38 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch } = 
     return response;
   }
 
+  async function getVoice() {
+    if (voiceCache.expiresAt > Date.now() && voiceCache.voiceId) return voiceCache;
+    const configuredVoiceId = String(env.ELEVENLABS_VOICE_ID || "").trim();
+    if (configuredVoiceId) {
+      voiceCache = { expiresAt: Date.now() + 10 * 60_000, voiceId: configuredVoiceId, voiceName: "Server-configured voice", selection: "environment" };
+      return voiceCache;
+    }
+    const response = await elevenLabs("/v2/voices?page_size=100");
+    const payload = await response.json();
+    const voices = Array.isArray(payload.voices) ? payload.voices : [];
+    const languageMatch = (voice) => {
+      const verified = Array.isArray(voice.verified_languages) ? voice.verified_languages : [];
+      const metadata = [
+        ...verified.flatMap((item) => [item.language, item.language_id, item.locale]),
+        voice.labels?.language,
+        voice.labels?.locale,
+      ].filter(Boolean).join(" ").toLowerCase();
+      return /burmese|myanmar|(^|[^a-z])my([^a-z]|$)/i.test(metadata);
+    };
+    const selected = voices.find(languageMatch) || voices[0];
+    if (!selected?.voice_id) {
+      throw Object.assign(new Error("No ElevenLabs voice is available on this account."), { statusCode: 503 });
+    }
+    voiceCache = {
+      expiresAt: Date.now() + 10 * 60_000,
+      voiceId: selected.voice_id,
+      voiceName: String(selected.name || "Account voice"),
+      selection: languageMatch(selected) ? "burmese_match" : "first_available_fallback",
+    };
+    return voiceCache;
+  }
+
   async function getModels() {
     if (modelCache.expiresAt > Date.now()) return modelCache.models;
     const response = await elevenLabs("/v1/models");
@@ -94,7 +120,7 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch } = 
   return http.createServer(async (req, res) => {
     res.setHeader("access-control-allow-origin", "*");
     res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
-    res.setHeader("access-control-allow-headers", "Authorization, Content-Type");
+    res.setHeader("access-control-allow-headers", "Content-Type");
     res.setHeader("access-control-max-age", "600");
     if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
 
@@ -104,19 +130,13 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch } = 
         ok: true,
         service: "gikoko-jarvis-cloud",
         elevenLabsConfigured: Boolean(env.ELEVENLABS_API_KEY),
-        accessConfigured: Boolean(env.JARVIS_PROXY_TOKEN),
+        accessMode: "public-rate-limited",
       });
       return;
     }
 
     if (!["GET", "POST"].includes(req.method || "")) {
       json(res, 405, { error: "method_not_allowed" });
-      return;
-    }
-
-    const expectedToken = env.JARVIS_PROXY_TOKEN;
-    if (!expectedToken || !safeEqual(req.headers.authorization?.replace(/^Bearer\s+/i, ""), expectedToken)) {
-      json(res, 401, { error: "unauthorized" });
       return;
     }
 
@@ -136,9 +156,10 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch } = 
 
     try {
       if (req.method === "GET" && url.pathname === "/v1/config") {
+        const voice = await getVoice();
         json(res, 200, {
           providers: { elevenLabs: Boolean(env.ELEVENLABS_API_KEY) },
-          elevenLabs: { voiceConfigured: Boolean(env.ELEVENLABS_VOICE_ID) },
+          elevenLabs: { voiceConfigured: Boolean(voice.voiceId), voiceName: voice.voiceName, voiceSelection: voice.selection },
           limits: { maxTextCharacters: MAX_TEXT, requestsPerMinute: RATE_LIMIT },
         });
         return;
@@ -180,12 +201,8 @@ export function createApp({ env = process.env, fetchImpl = globalThis.fetch } = 
           json(res, 400, { error: "unsupported_model" });
           return;
         }
-        const voiceId = String(env.ELEVENLABS_VOICE_ID || "").trim();
-        if (!voiceId) {
-          json(res, 503, { error: "elevenlabs_voice_not_configured" });
-          return;
-        }
-        const upstream = await elevenLabs(`/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`, {
+        const voice = await getVoice();
+        const upstream = await elevenLabs(`/v1/text-to-speech/${encodeURIComponent(voice.voiceId)}?output_format=mp3_44100_128`, {
           method: "POST",
           headers: { "content-type": "application/json", accept: "audio/mpeg" },
           body: JSON.stringify({
