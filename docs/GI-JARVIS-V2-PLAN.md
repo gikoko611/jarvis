@@ -63,3 +63,8 @@ Implementation note: the original phone plugin already exposes app launch, Acces
 4. High-risk actions require a visible confirmation and can be stopped.
 5. Burmese text renders correctly in chat, settings, confirmations, and notifications.
 6. No feature is described as device-tested until it has passed on the Redmi 9A itself.
+
+
+## Advanced TTS
+
+The isolated free-first speech profile and Android native TTS controls are documented in [Advanced TTS Module](ADVANCED-TTS-MODULE.md). This is additive; existing voice input, wake-word, and speech completion/Stop flows are preserved.
