@@ -5,7 +5,6 @@ let activeAudio: HTMLAudioElement | null = null;
 let activeObjectUrl: string | null = null;
 let stopActivePlayback: (() => void) | null = null;
 
-export type CloudVoice = { voiceId: string; name: string; category?: string; labels?: Record<string, string> };
 export type CloudModel = { modelId: string; name: string; languages?: string[] };
 
 function apiRoot(value: string): string {
@@ -41,25 +40,28 @@ async function authorizedJson<T>(baseUrl: string, token: string, path: string): 
   return response.json() as Promise<T>;
 }
 
-export async function loadElevenLabsCatalog(baseUrl: string, token: string): Promise<{ voices: CloudVoice[]; models: CloudModel[] }> {
-  const [voiceData, modelData] = await Promise.all([
-    authorizedJson<{ voices?: CloudVoice[] }>(baseUrl, token, "/v1/elevenlabs/voices"),
+export async function loadElevenLabsCatalog(baseUrl: string, token: string): Promise<{ models: CloudModel[]; voiceConfigured: boolean }> {
+  const [config, modelData] = await Promise.all([
+    authorizedJson<{ elevenLabs?: { voiceConfigured?: boolean } }>(baseUrl, token, "/v1/config"),
     authorizedJson<{ models?: CloudModel[] }>(baseUrl, token, "/v1/elevenlabs/models"),
   ]);
-  return { voices: voiceData.voices || [], models: modelData.models || [] };
+  return {
+    models: modelData.models || [],
+    voiceConfigured: Boolean(config.elevenLabs?.voiceConfigured),
+  };
 }
 
 export async function speakWithElevenLabs(
   text: string,
-  profile: { cloudBaseUrl: string; cloudVoiceId: string; cloudModelId: string },
+  profile: { cloudBaseUrl: string; cloudModelId: string },
 ): Promise<void> {
   const token = await loadCloudProxyToken();
   if (!token) throw new Error("Set the G.I JARVIS Cloud Proxy Access Token in Voice Settings.");
-  if (!profile.cloudBaseUrl || !profile.cloudVoiceId || !profile.cloudModelId) {
-    throw new Error("Choose a Cloud URL, ElevenLabs voice and model in Voice Settings.");
+  if (!profile.cloudBaseUrl || !profile.cloudModelId) {
+    throw new Error("Choose a Cloud URL and ElevenLabs model in Voice Settings.");
   }
   const response = await fetch(
-    `${apiRoot(profile.cloudBaseUrl)}/v1/elevenlabs/text-to-speech/${encodeURIComponent(profile.cloudVoiceId)}`,
+    `${apiRoot(profile.cloudBaseUrl)}/v1/elevenlabs/text-to-speech`,
     {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "audio/mpeg" },
