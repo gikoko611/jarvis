@@ -1,14 +1,14 @@
 /**
  * Text-to-speech engines exposed by the free edition.
  *
- * Paid cloud engines are intentionally not offered in Settings. Legacy saved
- * values are normalized to Piper so an old paid selection cannot keep running
- * silently after upgrading this UI.
+ * Cloud ElevenLabs is optional and uses the user's own account through the
+ * authenticated G.I JARVIS proxy. All other engines remain available as before.
  */
 export const TTS_OPTIONS = [
   { value: "piper", label: "Piper — offline neural voice, free", short: "Piper" },
   { value: "edge-tts", label: "Edge TTS — online", short: "Edge TTS" },
   { value: "pyttsx3", label: "pyttsx3 — offline, robotic", short: "pyttsx3" },
+  { value: "elevenlabs", label: "ElevenLabs — Burmese cloud voice", short: "ElevenLabs" },
   { value: "off", label: "Off", short: "Off" },
 ] as const;
 
