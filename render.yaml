@@ -12,7 +12,3 @@ services:
     envVars:
       - key: ELEVENLABS_API_KEY
         sync: false
-      - key: ELEVENLABS_VOICE_ID
-        sync: false
-      - key: JARVIS_PROXY_TOKEN
-        generateValue: true
