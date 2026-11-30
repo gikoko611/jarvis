@@ -9,6 +9,7 @@ import {
 import { modelClassFor } from "../brain/modelPolicy";
 import * as quota from "../brain/quota";
 import { normalizeWakeSensitivity } from "../brain/platform/wakeword";
+import { normalizeTts, TTS_OPTIONS as TTS_OPTS } from "../brain/ttsOptions";
 import {
   loadSkills,
   parseSkillFile,
@@ -35,15 +36,6 @@ const FALLBACK_GROUPS = [
 const MOBILE_FALLBACK_GROUPS = [
   { label: "Auto", opts: [{ value: "auto", label: "Auto — pick the best free-tier model" }] },
 ];
-
-const TTS_OPTS = [
-  { value: "piper", label: "Piper — offline neural voice, free", short: "Piper" },
-  { value: "edge-tts", label: "Edge TTS — online", short: "Edge TTS" },
-  { value: "pyttsx3", label: "pyttsx3 — offline, robotic", short: "pyttsx3" },
-  { value: "off", label: "Off", short: "Off" },
-];
-const normalizeTts = (value) =>
-  TTS_OPTS.some((option) => option.value === value) ? value : "piper";
 
 const PROVIDER_NAME = {
   auto: "Auto",
