@@ -14,7 +14,7 @@ export const DEFAULT_TTS_PROFILE: TtsProfile = {
   rate: 0.92,
   pitch: 0.86,
   voiceName: "",
-  provider: "piper",
+  provider: "native",
   cloudBaseUrl: "",
   cloudVoiceId: "",
   cloudModelId: "eleven_multilingual_v2",
@@ -42,7 +42,7 @@ export function normalizeTtsProfile(value: unknown): TtsProfile {
     rate: Number.isFinite(rate) ? Math.min(1.5, Math.max(0.5, rate)) : DEFAULT_TTS_PROFILE.rate,
     pitch: Number.isFinite(pitch) ? Math.min(1.5, Math.max(0.5, pitch)) : DEFAULT_TTS_PROFILE.pitch,
     voiceName: typeof input.voiceName === "string" ? input.voiceName.slice(0, 160) : "",
-    provider: ["piper", "edge-tts", "pyttsx3", "off", "elevenlabs"].includes(String(input.provider))
+    provider: ["native", "piper", "edge-tts", "pyttsx3", "off", "elevenlabs"].includes(String(input.provider))
       ? String(input.provider)
       : DEFAULT_TTS_PROFILE.provider,
     cloudBaseUrl: typeof input.cloudBaseUrl === "string" ? input.cloudBaseUrl.slice(0, 300) : "",
