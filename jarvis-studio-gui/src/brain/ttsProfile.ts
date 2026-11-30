@@ -43,7 +43,7 @@ export function normalizeTtsProfile(value: unknown): TtsProfile {
     provider: ["native", "piper", "edge-tts", "pyttsx3", "off", "elevenlabs"].includes(String(input.provider))
       ? String(input.provider)
       : DEFAULT_TTS_PROFILE.provider,
-    cloudBaseUrl: typeof input.cloudBaseUrl === "string" ? input.cloudBaseUrl.slice(0, 300) : "",
+    cloudBaseUrl: typeof input.cloudBaseUrl === "string" ? input.cloudBaseUrl.slice(0, 300) : DEFAULT_TTS_PROFILE.cloudBaseUrl,
     cloudModelId: typeof input.cloudModelId === "string" ? input.cloudModelId.slice(0, 100) : DEFAULT_TTS_PROFILE.cloudModelId,
   };
 }
