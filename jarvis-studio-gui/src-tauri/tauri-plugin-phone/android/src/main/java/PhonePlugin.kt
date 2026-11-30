@@ -156,6 +156,10 @@ internal class CloseAppArgs {
 @InvokeArg
 internal class SpeakArgs {
     var text: String = ""
+    var language: String = "en-GB"
+    var rate: Float = 0.92f
+    var pitch: Float = 0.86f
+    var voiceName: String = ""
 }
 
 @InvokeArg
@@ -602,20 +606,20 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     /** Calmer, lower-pitched British male voice — closer to desktop JARVIS. */
-    private fun configureTtsVoice() {
+    private fun configureTtsVoice(language: String = "en-GB", rate: Float = 0.92f, pitch: Float = 0.86f, voiceName: String = "") {
         val engine = tts ?: return
         try {
-            engine.language = Locale.UK
-            engine.setSpeechRate(0.92f)
-            engine.setPitch(0.86f)
+            val locale = if (language == "system") Locale.getDefault() else Locale.forLanguageTag(language)
+            val selectedLocale = if (locale.language.isNullOrBlank()) Locale.getDefault() else locale
+            engine.language = selectedLocale
+            engine.setSpeechRate(rate.coerceIn(0.5f, 1.5f))
+            engine.setPitch(pitch.coerceIn(0.5f, 1.5f)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 val voices = engine.voices ?: return
-                val en = voices.filter { v ->
-                    val lang = v.locale?.language ?: ""
-                    lang == "en" || lang.startsWith("en")
-                }
-                val pool = if (en.isNotEmpty()) en else voices.toList()
-                val picked = pool.firstOrNull { v ->
+                val matchingLanguage = voices.filter { v -> v.locale?.language == selectedLocale.language }
+                val pool = if (matchingLanguage.isNotEmpty()) matchingLanguage else voices.toList()
+                val explicitlySelected = pool.firstOrNull { it.name == voiceName }
+                val picked = explicitlySelected ?: pool.firstOrNull { v ->
                     val n = v.name.lowercase()
                     (n.contains("male") || n.contains("daniel") || n.contains("david") || n.contains("ryan"))
                         && !n.contains("female")
@@ -639,6 +643,7 @@ class PhonePlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun speak(invoke: Invoke) {
         val args = invoke.parseArgs(SpeakArgs::class.java)
+        configureTtsVoice(args.language, args.rate, args.pitch, args.voiceName)
         val text = args.text.trim()
         if (text.isEmpty()) {
             invoke.resolve(result(true, "nothing to say"))
