@@ -48,7 +48,7 @@ export function createManifest(config, notes, apk, inspected) {
   if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version)) throw new Error("Invalid release version");
   const versionCode = config.bundle?.android?.versionCode;
   if (!Number.isInteger(versionCode) || versionCode < 1 || versionCode > 2100000000) throw new Error("Set an explicit Android versionCode");
-  if (inspected.packageId !== "com.jarvis.app" || inspected.versionName !== version || inspected.versionCode !== versionCode || inspected.minSdk !== 24 || !inspected.arm64) throw new Error("Built APK does not match release configuration");
+  if (inspected.packageId !== "com.jarvis.app" || inspected.versionName !== version || inspected.versionCode !== versionCode || inspected.minSdk !== 24 || !inspected.armv7) throw new Error("Built APK does not match release configuration");
   if (notes.versionName !== version || !notes.title || notes.title.length > 180) throw new Error("Missing or mismatched release notes");
   for (const key of ["features", "fixes"]) {
     const rows = notes[key];
@@ -64,7 +64,7 @@ export function createManifest(config, notes, apk, inspected) {
     schemaVersion: 1, versionName: version, versionCode,
     channel: version.includes("-") ? "beta" : "stable", packageId: "com.jarvis.app", minSdk: inspected.minSdk,
     publishedAt: new Date().toISOString(), title: notes.title, features: notes.features, fixes: notes.fixes,
-    assets: [{ abi: "arm64-v8a", url: `${repo}/releases/download/v${version}/JARVIS-v${version}-arm64.apk`, size: apk.length, sha256: createHash("sha256").update(apk).digest("hex") }],
+    assets: [{ abi: "armeabi-v7a", url: `${repo}/releases/download/v${version}/JARVIS-v${version}-armv7.apk`, size: apk.length, sha256: createHash("sha256").update(apk).digest("hex") }],
   };
 }
 
@@ -82,7 +82,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const inspect = (field) => analyze(["manifest", field]);
   const config = JSON.parse(readFileSync(join(root, "jarvis-studio-gui/src-tauri/tauri.conf.json"), "utf8"));
   const notes = JSON.parse(readFileSync(join(root, `docs/releases/v${config.version}.json`), "utf8"));
-  const inspected = { packageId: inspect("application-id"), versionName: inspect("version-name"), versionCode: Number(inspect("version-code")), minSdk: Number(inspect("min-sdk")), arm64: analyze(["files", "list"]).includes("/lib/arm64-v8a/") };
+  const inspected = { packageId: inspect("application-id"), versionName: inspect("version-name"), versionCode: Number(inspect("version-code")), minSdk: Number(inspect("min-sdk")), armv7: analyze(["files", "list"]).includes("/lib/armeabi-v7a/") };
   const manifest = createManifest(config, notes, readFileSync(apkPath), inspected);
   if (process.env.PUBLISH === "true") {
     const anchor = await verifyPublishedOrder(manifest, async (url) => {
