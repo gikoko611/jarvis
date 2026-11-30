@@ -12,9 +12,9 @@ G.I JARVIS keeps speech output as an isolated module. The module builds on the e
 
 ## Profile controls
 
-- Language/locale: English UK, English US, Burmese Myanmar, Hindi, Thai, or system default.
-- Speech rate and pitch: each clamped to 0.5–1.5.
-- Optional exact installed voice name. When it is unavailable, the Android engine falls back to its normal language voice selection.
+- ElevenLabs app controls: provider selection and TTS model selection only. The Burmese voice ID is configured on the cloud service, not in the app.
+- The cloud proxy access token is paired once and stored through Android secure credential storage. It is not the ElevenLabs provider API key.
+- Native Android TTS retains its language/locale, rate, pitch, and optional installed voice controls.
 - Preview applies the current profile immediately and stores it in local WebView storage; Save also persists the profile.
 
 ## Compatibility notes
@@ -22,7 +22,7 @@ G.I JARVIS keeps speech output as an isolated module. The module builds on the e
 - Burmese speech is conditional on the Android TTS engine and Burmese voice data being installed. Selecting `my-MM` does not download or synthesize a missing Burmese voice.
 - On Android, actual voice availability is determined by the installed system TTS engine (for example, Google Speech Services). The app does not claim every device has every locale.
 - Rate/pitch are applied at utterance time. Existing native speaking completion polling and Stop behavior remain in place.
-- Voice/model selections and the proxy URL are stored in the app profile. The proxy access token is stored through Android secure credential storage; the ElevenLabs API key is never sent to the app.
+- The selected ElevenLabs model and cloud URL are stored in the app profile. The proxy access token is stored through Android secure credential storage; the ElevenLabs API key and default voice ID remain server-side.
 - See [Cloud TTS and Remote Updates](CLOUD-TTS-AND-REMOTE-UPDATES.md) for server deployment and update behavior.
 
 ## Validation still required
