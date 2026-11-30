@@ -10,6 +10,7 @@ import { modelClassFor } from "../brain/modelPolicy";
 import * as quota from "../brain/quota";
 import { normalizeWakeSensitivity } from "../brain/platform/wakeword";
 import { normalizeTts, TTS_OPTIONS as TTS_OPTS } from "../brain/ttsOptions";
+import { loadTtsProfile, saveTtsProfile, TTS_LANGUAGES } from "../brain/ttsProfile";
 import {
   loadSkills,
   parseSkillFile,
@@ -367,6 +368,8 @@ export default function Settings({
     }
   };
   const [tts, setTts] = useState(() => normalizeTts(sysInfo.tts));
+  const [ttsProfile, setTtsProfile] = useState(() => loadTtsProfile());
+  const updateTtsProfile = (patch) => setTtsProfile((current) => ({ ...current, ...patch }));
   const [dirs, setDirs] = useState(sysInfo.allowed_dirs ?? []);
   const [newDir, setNewDir] = useState("");
   const [storageDir, setStorageDir] = useState(sysInfo.storage_dir ?? "");
@@ -497,6 +500,7 @@ export default function Settings({
     setSaving(true);
     setSaveError("");
     try {
+      saveTtsProfile(ttsProfile);
       if ((await onSave(buildCfg())) === false) {
         setSaveError("Some settings could not be saved. Check the warning and try again.");
         return;
@@ -979,6 +983,23 @@ export default function Settings({
             )}
           </Field>
         )}
+        <Group title="Advanced TTS">
+          <Field label="Speech language">
+            <select className="sp-input" value={ttsProfile.language} onChange={(e) => updateTtsProfile({ language: e.target.value })}>
+              {TTS_LANGUAGES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
+          </Field>
+          <Field label={`Speech speed: ${ttsProfile.rate.toFixed(2)}x`}>
+            <input aria-label="TTS speech speed" type="range" min="0.5" max="1.5" step="0.05" value={ttsProfile.rate} onChange={(e) => updateTtsProfile({ rate: Number(e.target.value) })} style={{ width: "100%" }} />
+          </Field>
+          <Field label={`Voice pitch: ${ttsProfile.pitch.toFixed(2)}`}>
+            <input aria-label="TTS voice pitch" type="range" min="0.5" max="1.5" step="0.05" value={ttsProfile.pitch} onChange={(e) => updateTtsProfile({ pitch: Number(e.target.value) })} style={{ width: "100%" }} />
+          </Field>
+          <Field label="Voice name (optional)">
+            <input className="sp-input" value={ttsProfile.voiceName} onChange={(e) => updateTtsProfile({ voiceName: e.target.value })} placeholder="Exact installed Android voice name" maxLength={160} />
+          </Field>
+          <div className="sp-desc">Uses the Android system TTS engine at no JARVIS subscription cost. Burmese voice output depends on whether your installed TTS engine has a Burmese voice.</div>
+        </Group>
         <div className="sp-field sp-row">
           <span className="sp-label">Wake phrase</span>
           <span className="sp-value sp-mono">{sysInfo.wakeWord || "hey_jarvis"}</span>
