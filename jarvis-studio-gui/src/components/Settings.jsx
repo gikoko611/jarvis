@@ -9,7 +9,7 @@ import {
 import { modelClassFor } from "../brain/modelPolicy";
 import * as quota from "../brain/quota";
 import { normalizeWakeSensitivity } from "../brain/platform/wakeword";
-import { normalizeTts, TTS_OPTIONS as TTS_OPTS } from "../brain/ttsOptions";
+import { normalizeTts, TTS_OPTIONS as TTS_OPTS, MOBILE_TTS_OPTIONS } from "../brain/ttsOptions";
 import { loadTtsProfile, saveTtsProfile, TTS_LANGUAGES } from "../brain/ttsProfile";
 import { webSpeechTTS } from "../brain/platform/webspeech";
 import {
@@ -369,7 +369,9 @@ export default function Settings({
       setLocInput("");
     }
   };
-  const [tts, setTts] = useState(() => normalizeTts(sysInfo.tts));
+  const [tts, setTts] = useState(() => IS_MOBILE
+    ? (sysInfo.tts === "elevenlabs" ? "elevenlabs" : sysInfo.tts === "off" ? "off" : "native")
+    : normalizeTts(sysInfo.tts));
   const [ttsProfile, setTtsProfile] = useState(() => loadTtsProfile());
   const updateTtsProfile = (patch) => setTtsProfile((current) => ({ ...current, ...patch }));
   const [dirs, setDirs] = useState(sysInfo.allowed_dirs ?? []);
@@ -988,7 +990,7 @@ export default function Settings({
         {IS_MOBILE && (
           <Field label="Voice provider">
             <select className="sp-input" value={tts} onChange={(event) => setTts(event.target.value)}>
-              {TTS_OPTS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              {MOBILE_TTS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </Field>
         )}
