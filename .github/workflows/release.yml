@@ -52,7 +52,7 @@ jobs:
           java-version: 17
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android
+          targets: armv7-linux-androideabi
 
       - name: Install packages
         run: npm ci
@@ -91,7 +91,7 @@ jobs:
       - name: Build the APK
         env:
           NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: npx tauri android build --apk --target aarch64
+        run: npx tauri android build --apk --target armv7
 
       - name: Native regression tests
         working-directory: jarvis-studio-gui/src-tauri/gen/android
@@ -101,10 +101,10 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           if [ "$APK_UNSIGNED" = "true" ]; then
-            name="JARVIS-v${version}-arm64-unsigned.apk"
+            name="JARVIS-v${version}-armv7-unsigned.apk"
             source=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
           else
-            name="JARVIS-v${version}-arm64.apk"
+            name="JARVIS-v${version}-armv7.apk"
             source=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
           fi
           cp "$source" "$name"
