@@ -2,10 +2,14 @@ import { useEffect, useState } from "react";
 import { loadCloudProxyToken, loadElevenLabsCatalog, saveCloudProxyToken } from "../brain/cloudTts";
 import { Field } from "./Sheet";
 
-/** Mobile-only credentials and live catalog for the user's authenticated cloud proxy. */
+/**
+ * Android ElevenLabs settings.
+ * The user chooses a TTS model only. The voice is selected centrally by the
+ * cloud service/account configuration, so voice IDs never need to be exposed
+ * as another app setting.
+ */
 export default function ElevenLabsSettings({ profile, onChange }) {
   const [token, setToken] = useState("");
-  const [voices, setVoices] = useState([]);
   const [models, setModels] = useState([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Cloud proxy is not connected.");
@@ -24,15 +28,12 @@ export default function ElevenLabsSettings({ profile, onChange }) {
     try {
       await saveCloudProxyToken(token);
       const catalog = await loadElevenLabsCatalog(profile.cloudBaseUrl, token.trim());
-      setVoices(catalog.voices);
       setModels(catalog.models);
-      onChange({
-        cloudVoiceId: catalog.voices.some((item) => item.voiceId === profile.cloudVoiceId)
-          ? profile.cloudVoiceId : catalog.voices[0]?.voiceId || "",
-        cloudModelId: catalog.models.some((item) => item.modelId === profile.cloudModelId)
-          ? profile.cloudModelId : catalog.models[0]?.modelId || "",
-      });
-      setStatus(`Connected · ${catalog.voices.length} voices · ${catalog.models.length} TTS models`);
+      const selected = catalog.models.some((item) => item.modelId === profile.cloudModelId)
+        ? profile.cloudModelId
+        : catalog.models[0]?.modelId || "";
+      onChange({ cloudModelId: selected });
+      setStatus(`Connected · ${catalog.models.length} text-to-speech models`);
     } catch (error) {
       setStatus(error?.message || "Could not connect to the cloud TTS service.");
     } finally {
@@ -65,16 +66,9 @@ export default function ElevenLabsSettings({ profile, onChange }) {
         />
       </Field>
       <button type="button" className="sp-btn" disabled={busy || !token.trim() || !profile.cloudBaseUrl.trim()} onClick={() => void connect()}>
-        {busy ? "Connecting…" : "Save securely & load ElevenLabs voices"}
+        {busy ? "Connecting…" : "Save securely & load ElevenLabs models"}
       </button>
       <div className="sp-desc" role="status">{status}</div>
-      {voices.length > 0 && (
-        <Field label="ElevenLabs voice">
-          <select className="sp-input" value={profile.cloudVoiceId} onChange={(event) => onChange({ cloudVoiceId: event.target.value })}>
-            {voices.map((voice) => <option key={voice.voiceId} value={voice.voiceId}>{voice.name}{voice.category ? ` · ${voice.category}` : ""}</option>)}
-          </select>
-        </Field>
-      )}
       {models.length > 0 && (
         <Field label="ElevenLabs TTS model">
           <select className="sp-input" value={profile.cloudModelId} onChange={(event) => onChange({ cloudModelId: event.target.value })}>
@@ -83,7 +77,7 @@ export default function ElevenLabsSettings({ profile, onChange }) {
         </Field>
       )}
       <div className="sp-desc">
-        The ElevenLabs API key stays on the cloud server. Only the separate proxy access token is stored in Android's secure credential storage. Voice generation uses your ElevenLabs account quota.
+        Choose the ElevenLabs model here. The voice is managed by the cloud service; the ElevenLabs API key stays server-side. Only the separate proxy access token is stored in Android secure credential storage.
       </div>
     </div>
   );
