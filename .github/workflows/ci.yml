@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, feature/gikoko-jarvis-v2-redgold-armv7]
   pull_request:
     branches: [main, dev]
 
