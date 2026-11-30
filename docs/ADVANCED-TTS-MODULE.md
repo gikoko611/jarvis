@@ -4,9 +4,11 @@ G.I JARVIS keeps speech output as an isolated module. The module builds on the e
 
 ## Free-first architecture
 
+- Optional cloud provider: ElevenLabs, selected explicitly by the user and routed through the G.I JARVIS Cloud Proxy. The ElevenLabs API key remains server-side; the Android app stores only the separate proxy access token in Android secure storage. Provider usage is charged or quota-limited according to the user's ElevenLabs account.
+
 - Android: native system TextToSpeech; no JARVIS subscription or paid cloud TTS requirement.
 - Desktop/browser: existing Web Speech synthesis path.
-- The existing free-edition engine selector remains available. This profile controls the native/browser speech voice rather than silently switching to a paid provider.
+- The existing free-edition engine selector remains available. ElevenLabs is opt-in; selecting it does not silently switch other users to a paid service.
 
 ## Profile controls
 
@@ -20,7 +22,8 @@ G.I JARVIS keeps speech output as an isolated module. The module builds on the e
 - Burmese speech is conditional on the Android TTS engine and Burmese voice data being installed. Selecting `my-MM` does not download or synthesize a missing Burmese voice.
 - On Android, actual voice availability is determined by the installed system TTS engine (for example, Google Speech Services). The app does not claim every device has every locale.
 - Rate/pitch are applied at utterance time. Existing native speaking completion polling and Stop behavior remain in place.
-- Profile data is local to the app WebView and contains no API key or personal data.
+- Voice/model selections and the proxy URL are stored in the app profile. The proxy access token is stored through Android secure credential storage; the ElevenLabs API key is never sent to the app.
+- See [Cloud TTS and Remote Updates](CLOUD-TTS-AND-REMOTE-UPDATES.md) for server deployment and update behavior.
 
 ## Validation still required
 
